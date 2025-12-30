@@ -14,6 +14,7 @@
 #include <backend/db_item.h>
 #include <backend/gd_item.h>
 #include <backend/gd_list.h>
+#include <backend/gdemu_sdk.h>
 #include <crayon_savefile/savefile.h>
 #include <openmenu_savefile.h>
 #include <openmenu_settings.h>
@@ -495,7 +496,7 @@ draw_menu_tr(void) {
         /* Menu size and placement */
         const int line_height = 24;
         const int width = 320;
-        const int height = (MENU_OPTIONS + 3) * line_height + (line_height / 2);
+        const int height = (MENU_OPTIONS + 5) * line_height + (line_height / 2);
         const int x = (640 / 2) - (width / 2);
         const int y = (480 / 2) - (height / 2);
         const int x_item = x + 4;
@@ -548,11 +549,28 @@ draw_menu_tr(void) {
         cur_y += line_height;
         font_bmp_draw_main(640 / 2 - (8 * 2), cur_y, credits_text[0]);
 
+        /* Add empty line for spacing */
+        cur_y += line_height;
+
+        /* Draw GDEMU firmware version (non-selectable) */
+        uint8_t version_buffer[8] = {0};
+        uint32_t version_size = 8;
+        char version_str[40];
+        if (gdemu_get_version(version_buffer, &version_size) == 0) {
+            snprintf(version_str, sizeof(version_str), "GDEMU  Firmware:  %d.%02x.%d",
+                     version_buffer[7], version_buffer[6], version_buffer[5]);
+        } else {
+            snprintf(version_str, sizeof(version_str), "GDEMU  Firmware:  N/A");
+        }
+        font_bmp_set_color(text_color);
+        cur_y += line_height;
+        font_bmp_draw_main(640 / 2 - (8 * 8), cur_y, version_str);
+
     } else {
         /* Menu size and placement */
         const int line_height = 32;
         const int width = 400;
-        const int height = (MENU_OPTIONS + 3) * line_height + (line_height / 2);
+        const int height = (MENU_OPTIONS + 5) * line_height + (line_height / 2);
         const int x = (640 / 2) - (width / 2);
         const int y = (480 / 2) - (height / 2);
         const int x_item = x + 4;
@@ -597,6 +615,24 @@ draw_menu_tr(void) {
         uint32_t temp_color = ((current_choice == CHOICE_CREDITS) ? highlight_color : text_color);
         cur_y += line_height;
         font_bmf_draw_centered(640 / 2, cur_y, temp_color, credits_text[0]);
+
+        /* Add empty line for spacing */
+        cur_y += line_height;
+
+        /* Draw GDEMU firmware version (non-selectable, smaller font) */
+        uint8_t version_buffer[8] = {0};
+        uint32_t version_size = 8;
+        char version_str[40];
+        if (gdemu_get_version(version_buffer, &version_size) == 0) {
+            snprintf(version_str, sizeof(version_str), "GDEMU  Firmware:  %d.%02x.%d",
+                     version_buffer[7], version_buffer[6], version_buffer[5]);
+        } else {
+            snprintf(version_str, sizeof(version_str), "GDEMU  Firmware:  N/A");
+        }
+        cur_y += line_height;
+        font_bmf_set_height(20.0f);
+        font_bmf_draw_centered(640 / 2, cur_y, text_color, version_str);
+        font_bmf_set_height_default();
     }
 }
 
