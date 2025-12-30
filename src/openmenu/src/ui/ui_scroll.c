@@ -16,6 +16,7 @@
 
 #include <backend/gd_item.h>
 #include <backend/gd_list.h>
+#include <openmenu_settings.h>
 #include "texture/txr_manager.h"
 #include "ui/draw_prototypes.h"
 #include "ui/font_prototypes.h"
@@ -285,6 +286,11 @@ draw_gameinfo(void) {
 
 static void
 draw_gameart(void) {
+    /* Check if artwork display is disabled */
+    if (sf_scroll_art[0] == SCROLL_ART_OFF) {
+        return;
+    }
+
     if ((current_selected_item >= list_len) || (list_len <= 0)) {
         return;
     }

@@ -10,6 +10,7 @@ uint8_t* sf_multidisc;
 uint8_t* sf_custom_theme;
 uint8_t* sf_custom_theme_num;
 uint8_t* sf_bios_3d;
+uint8_t* sf_scroll_art;
 
 void
 settings_sanitize() {
@@ -55,5 +56,9 @@ settings_sanitize() {
 
     if ((sf_beep[0] < BIOS_3D_START) || (sf_beep[0] > BIOS_3D_END)) {
         sf_beep[0] = BIOS_3D_OFF;
+    }
+
+    if ((sf_scroll_art[0] < SCROLL_ART_START) || (sf_scroll_art[0] > SCROLL_ART_END)) {
+        sf_scroll_art[0] = SCROLL_ART_ON;
     }
 }

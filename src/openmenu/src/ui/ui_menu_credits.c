@@ -28,7 +28,7 @@
 
 #pragma region Settings_Menu
 
-static const char* menu_choice_text[] = {"Style", "Theme", "Aspect", "Beep", "3D BIOS", "Sort", "Filter", "Multidisc"};
+static const char* menu_choice_text[] = {"Style", "Theme", "Aspect", "Beep", "3D BIOS", "Sort", "Filter", "Multidisc", "Artwork"};
 static const char* theme_choice_text[] = {"LineDesc", "Grid3", "Scroll"};
 static const char* region_choice_text[] = {"NTSC-U", "NTSC-J", "PAL"};
 static const char* region_choice_text1[] = {"GDMENU"};
@@ -40,6 +40,7 @@ static const char* filter_choice_text[] = {"All",      "Action",   "Racing",   "
                                            "Fighting", "Shooter",  "Survival", "Adventure",  "Platformer", "RPG",
                                            "Shmup",    "Strategy", "Puzzle",   "Arcade",     "Music"};
 static const char* multidisc_choice_text[] = {"Show", "Hide"};
+static const char* scroll_art_choice_text[] = {"Off", "On"};
 static const char* save_choice_text[] = {"Save", "Apply"};
 static const char* credits_text[] = {"Credits"};
 
@@ -55,12 +56,13 @@ static const gd_item* cur_game_item = NULL;
 #define MENU_CHOICES  (MENU_OPTIONS) /* Only those with selectable options */
 #define THEME_CHOICES (sizeof(theme_choice_text) / sizeof(theme_choice_text)[0])
 static int REGION_CHOICES = (sizeof(region_choice_text) / sizeof(region_choice_text)[0]);
-#define ASPECT_CHOICES    (sizeof(aspect_choice_text) / sizeof(aspect_choice_text)[0])
-#define BEEP_CHOICES      (sizeof(beep_choice_text) / sizeof(beep_choice_text)[0])
-#define BIOS_3D_CHOICES   (sizeof(bios_3d_choice_text) / sizeof(bios_3d_choice_text)[0])
-#define SORT_CHOICES      (sizeof(sort_choice_text) / sizeof(sort_choice_text)[0])
-#define FILTER_CHOICES    (sizeof(filter_choice_text) / sizeof(filter_choice_text)[0])
-#define MULTIDISC_CHOICES (sizeof(multidisc_choice_text) / sizeof(multidisc_choice_text)[0])
+#define ASPECT_CHOICES     (sizeof(aspect_choice_text) / sizeof(aspect_choice_text)[0])
+#define BEEP_CHOICES       (sizeof(beep_choice_text) / sizeof(beep_choice_text)[0])
+#define BIOS_3D_CHOICES    (sizeof(bios_3d_choice_text) / sizeof(bios_3d_choice_text)[0])
+#define SORT_CHOICES       (sizeof(sort_choice_text) / sizeof(sort_choice_text)[0])
+#define FILTER_CHOICES     (sizeof(filter_choice_text) / sizeof(filter_choice_text)[0])
+#define MULTIDISC_CHOICES  (sizeof(multidisc_choice_text) / sizeof(multidisc_choice_text)[0])
+#define SCROLL_ART_CHOICES (sizeof(scroll_art_choice_text) / sizeof(scroll_art_choice_text)[0])
 
 typedef enum MENU_CHOICE {
     CHOICE_START,
@@ -72,6 +74,7 @@ typedef enum MENU_CHOICE {
     CHOICE_SORT,
     CHOICE_FILTER,
     CHOICE_MULTIDISC,
+    CHOICE_SCROLL_ART,
     CHOICE_SAVE,
     CHOICE_CREDITS,
     CHOICE_END = CHOICE_CREDITS
@@ -82,10 +85,11 @@ typedef enum MENU_CHOICE {
 static int choices[MENU_CHOICES + 1];
 static int choices_max[MENU_CHOICES + 1] = {
     THEME_CHOICES,     3, ASPECT_CHOICES, BEEP_CHOICES, BIOS_3D_CHOICES, SORT_CHOICES, FILTER_CHOICES,
-    MULTIDISC_CHOICES, 2 /* Apply/Save */};
-static const char** menu_choice_array[MENU_CHOICES] = {theme_choice_text,  region_choice_text,   aspect_choice_text,
-                                                       beep_choice_text,   bios_3d_choice_text,  sort_choice_text,
-                                                       filter_choice_text, multidisc_choice_text};
+    MULTIDISC_CHOICES, SCROLL_ART_CHOICES, 2 /* Apply/Save */};
+static const char** menu_choice_array[MENU_CHOICES] = {theme_choice_text,     region_choice_text,   aspect_choice_text,
+                                                       beep_choice_text,      bios_3d_choice_text,  sort_choice_text,
+                                                       filter_choice_text,    multidisc_choice_text,
+                                                       scroll_art_choice_text};
 static int current_choice = CHOICE_START;
 static int* input_timeout_ptr = NULL;
 
@@ -158,6 +162,7 @@ menu_setup(enum draw_state* state, theme_color* _colors, int* timeout_ptr) {
     choices[CHOICE_BEEP] = sf_beep[0];
     choices[CHOICE_BIOS_3D] = sf_bios_3d[0];
     choices[CHOICE_MULTIDISC] = sf_multidisc[0];
+    choices[CHOICE_SCROLL_ART] = sf_scroll_art[0];
 
     if (choices[CHOICE_THEME] != UI_SCROLL) {
         menu_choice_array[CHOICE_REGION] = region_choice_text;
@@ -232,6 +237,7 @@ menu_accept(void) {
         sf_beep[0] = choices[CHOICE_BEEP];
         sf_bios_3d[0] = choices[CHOICE_BIOS_3D];
         sf_multidisc[0] = choices[CHOICE_MULTIDISC];
+        sf_scroll_art[0] = choices[CHOICE_SCROLL_ART];
         if (choices[CHOICE_THEME] != UI_SCROLL && sf_region[0] > REGION_END) {
             sf_custom_theme[0] = THEME_ON;
             int num_default_themes = 0;
@@ -276,6 +282,10 @@ menu_choice_prev(void) {
         return;
     }
     current_choice--;
+    /* Skip SCROLL_ART option in non-Scroll modes */
+    if (current_choice == CHOICE_SCROLL_ART && sf_ui[0] != UI_SCROLL) {
+        current_choice--;
+    }
     if (current_choice < CHOICE_START) {
         current_choice = CHOICE_START;
     }
@@ -288,6 +298,10 @@ menu_choice_next(void) {
         return;
     }
     current_choice++;
+    /* Skip SCROLL_ART option in non-Scroll modes */
+    if (current_choice == CHOICE_SCROLL_ART && sf_ui[0] != UI_SCROLL) {
+        current_choice++;
+    }
     if (current_choice > CHOICE_END) {
         current_choice = CHOICE_END;
     }
@@ -557,20 +571,23 @@ draw_menu_tr(void) {
         uint32_t version_size = 8;
         char version_str[40];
         if (gdemu_get_version(version_buffer, &version_size) == 0) {
-            snprintf(version_str, sizeof(version_str), "GDEMU  Firmware:  %d.%02x.%d",
+            snprintf(version_str, sizeof(version_str), "GDEMU Firmware: %d.%02x.%d",
                      version_buffer[7], version_buffer[6], version_buffer[5]);
         } else {
-            snprintf(version_str, sizeof(version_str), "GDEMU  Firmware:  N/A");
+            snprintf(version_str, sizeof(version_str), "GDEMU Firmware: N/A");
         }
         font_bmp_set_color(text_color);
         cur_y += line_height;
-        font_bmp_draw_main(640 / 2 - (8 * 8), cur_y, version_str);
+        /* Center based on actual string length (8 pixels per character) */
+        int str_pixel_width = strlen(version_str) * 8;
+        font_bmp_draw_main(640 / 2 - (str_pixel_width / 2), cur_y, version_str);
 
     } else {
-        /* Menu size and placement */
+        /* Menu size and placement (Artwork option not shown in LineDesc/Grid3) */
         const int line_height = 32;
         const int width = 400;
-        const int height = (MENU_OPTIONS + 5) * line_height + (line_height / 2);
+        const int visible_options = MENU_OPTIONS - 1; /* Exclude Artwork in non-Scroll modes */
+        const int height = (visible_options + 5) * line_height + (line_height / 2);
         const int x = (640 / 2) - (width / 2);
         const int y = (480 / 2) - (height / 2);
         const int x_item = x + 4;
@@ -588,6 +605,10 @@ draw_menu_tr(void) {
 
         cur_y += line_height / 4;
         for (int i = 0; i < MENU_CHOICES; i++) {
+            /* Skip Artwork option in LineDesc/Grid3 modes */
+            if (i == CHOICE_SCROLL_ART) {
+                continue;
+            }
             cur_y += line_height;
             uint32_t temp_color = text_color;
             if (i == current_choice) {

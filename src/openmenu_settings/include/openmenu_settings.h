@@ -43,9 +43,14 @@ extern uint8_t* sf_bios_3d;
 #define sf_bios_3d_type   CRAYON_TYPE_UINT8
 #define sf_bios_3d_length 1
 
+extern uint8_t* sf_scroll_art;
+#define sf_scroll_art_type   CRAYON_TYPE_UINT8
+#define sf_scroll_art_length 1
+
 enum savefile_version {
     SFV_INITIAL = 1,
     SFV_BIOS_3D,
+    SFV_SCROLL_ART,
     SFV_LATEST_PLUS_ONE //DON'T REMOVE
 };
 
@@ -138,6 +143,13 @@ typedef enum CFG_BIOS_3D {
     BIOS_3D_ON,
     BIOS_3D_END = BIOS_3D_ON
 } CFG_BIOS_3D;
+
+typedef enum CFG_SCROLL_ART {
+    SCROLL_ART_START = 0,
+    SCROLL_ART_OFF = SCROLL_ART_START,
+    SCROLL_ART_ON,
+    SCROLL_ART_END = SCROLL_ART_ON
+} CFG_SCROLL_ART;
 
 typedef CFG_REGION region;
 
