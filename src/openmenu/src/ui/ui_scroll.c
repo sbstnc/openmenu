@@ -138,12 +138,17 @@ static image txr_focus;
 extern image img_empty_boxart;
 extern image img_dir_boxart;
 
-#define INPUT_TIMEOUT (5)
+#define INPUT_TIMEOUT_INITIAL (18)
+#define INPUT_TIMEOUT_REPEAT  (5)
 
 static int current_selected_item = 0;
 static int current_starting_index = 0;
-static int navigate_timeout = INPUT_TIMEOUT;
+static int navigate_timeout = INPUT_TIMEOUT_INITIAL;
 static enum draw_state draw_current = DRAW_UI;
+
+static bool direction_last = false;
+static bool direction_current = false;
+#define direction_held (direction_last & direction_current)
 
 static void
 draw_bg_layers(void) {
@@ -318,7 +323,7 @@ draw_gameart(void) {
 
 static void
 menu_decrement(int amount) {
-    if (navigate_timeout > 0) {
+    if (direction_held && navigate_timeout > 0) {
         return;
     }
     if (current_selected_item < amount) {
@@ -336,25 +341,25 @@ menu_decrement(int amount) {
             current_starting_index = 0;
         }
     }
-    navigate_timeout = INPUT_TIMEOUT;
+    navigate_timeout = direction_held ? INPUT_TIMEOUT_REPEAT : INPUT_TIMEOUT_INITIAL;
 }
 
 static void
 menu_increment(int amount) {
-    if (navigate_timeout > 0) {
+    if (direction_held && navigate_timeout > 0) {
         return;
     }
     current_selected_item += amount;
     if (current_selected_item >= list_len) {
         current_selected_item = 0;
         current_starting_index = 0;
-        navigate_timeout = INPUT_TIMEOUT;
+        navigate_timeout = direction_held ? INPUT_TIMEOUT_REPEAT : INPUT_TIMEOUT_INITIAL;
         return;
     }
     if (current_selected_item >= current_starting_index + cur_theme->items_per_page) {
         current_starting_index += amount;
     }
-    navigate_timeout = INPUT_TIMEOUT;
+    navigate_timeout = direction_held ? INPUT_TIMEOUT_REPEAT : INPUT_TIMEOUT_INITIAL;
 }
 
 static void
@@ -419,7 +424,7 @@ menu_accept(void) {
 
         current_selected_item = 0;
         current_starting_index = 0;
-        navigate_timeout = INPUT_TIMEOUT * 2;
+        navigate_timeout = INPUT_TIMEOUT_INITIAL * 2;
         draw_current = DRAW_UI;
         return;
     }
@@ -506,11 +511,26 @@ FUNCTION(UI_NAME, init) {
 
 static void
 handle_input_ui(enum control input) {
+    direction_last = direction_current;
+    direction_current = false;
+
     switch (input) {
-        case UP: menu_decrement(1); break;
-        case DOWN: menu_increment(1); break;
-        case TRIG_L: menu_decrement(5); break;
-        case TRIG_R: menu_increment(5); break;
+        case UP:
+            direction_current = true;
+            menu_decrement(1);
+            break;
+        case DOWN:
+            direction_current = true;
+            menu_increment(1);
+            break;
+        case TRIG_L:
+            direction_current = true;
+            menu_decrement(5);
+            break;
+        case TRIG_R:
+            direction_current = true;
+            menu_increment(5);
+            break;
         case A: menu_accept(); break;
         case X: menu_settings(); break;
         case Y: menu_exit(); break;
@@ -533,7 +553,7 @@ FUNCTION(UI_NAME, setup) {
 
     current_selected_item = 0;
     current_starting_index = 0;
-    navigate_timeout = INPUT_TIMEOUT * 2;
+    navigate_timeout = INPUT_TIMEOUT_INITIAL * 2;
     draw_current = DRAW_UI;
 }
 

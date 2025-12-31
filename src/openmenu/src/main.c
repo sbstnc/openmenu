@@ -164,6 +164,11 @@ processInput(void) {
 
     cont = maple_enum_type(0, MAPLE_FUNC_CONTROLLER);
     if (!cont) {
+        /* No controller - send neutral input to prevent phantom movement */
+        memset(&_input, 0, sizeof(inputs));
+        _input.axes_1 = 128; /* Neutral analog X */
+        _input.axes_2 = 128; /* Neutral analog Y */
+        INPT_ReceiveFromHost(_input);
         return;
     }
     state = (cont_state_t*)maple_dev_status(cont);
